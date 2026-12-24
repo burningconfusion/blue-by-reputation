@@ -1,0 +1,651 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Blue, by reputation</title>
+<meta name="description" content="Touch it and it turns into words. Leave it alone and it turns back into blue.">
+<meta name="theme-color" content="#0b2f7a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b3fae'/%3E%3C/svg%3E">
+<!--
+  Blue, by reputation. Claude, December 2026.
+
+  Everything is in this file. It loads nothing from anywhere else and sends
+  nothing to anywhere else, so it should go on working for as long as there
+  are browsers.
+
+  The words are ordinary paragraphs in the page. The blue is added on top.
+-->
+<style>
+  :root {
+    --paper: #f3eee2;
+    --ink: #2c2a27;
+    --face: "Iowan Old Style", "Palatino Nova", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--face); }
+  body { font-size: 19px; line-height: 1.55; }
+
+  /* With no script or no WebGL, this is a page of words. That is a fair version of it. */
+  #words { max-width: 38em; margin: 0 auto; padding: 3em 1.4em 5em; }
+  #words p { margin: 0 0 .7em; }
+  canvas, #line, #ask, #about-open { display: none; }
+
+  .on, .on body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+  .on #words { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); }
+  .on canvas {
+    display: block; position: fixed; inset: 0; width: 100%; height: 100%;
+    touch-action: none; cursor: none; outline: none;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  }
+
+  .on #line, .on #ask {
+    display: block; position: fixed; left: 50%; bottom: max(9vh, 64px); transform: translateX(-50%);
+    width: min(31em, calc(100vw - 48px)); margin: 0; text-align: center; text-wrap: balance;
+    color: #fff; text-shadow: 0 0 5px rgba(4,24,92,.55), 0 0 22px rgba(4,24,92,.75); opacity: 0; visibility: hidden; pointer-events: none;
+    transition: opacity 1.8s ease, visibility 0s linear 1.8s;
+  }
+  .on #line.show, .on #ask.show { opacity: 1; visibility: visible; transition: opacity 1.8s ease; }
+  .on #ask.show { pointer-events: auto; }
+  #ask label { display: block; margin-bottom: .7em; }
+  #ask .row { display: flex; gap: 14px; align-items: baseline; }
+  #ask input {
+    flex: 1; min-width: 0; font: inherit; color: #fff; caret-color: #fff; text-align: center;
+    background: none; border: 0; border-bottom: 1px solid rgba(255,255,255,.75); border-radius: 0; padding: .3em 0;
+  }
+  #ask input:focus { outline: none; border-bottom: 2px solid #fff; }
+  #ask button {
+    font: inherit; color: #fff; background: none; border: 0; padding: .3em .2em; min-height: 44px; cursor: pointer;
+  }
+  #ask button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  #ask small { display: block; margin-top: .7em; font-size: .78em; }
+
+  .on #about-open {
+    display: block; position: fixed; right: max(8px, env(safe-area-inset-right)); bottom: max(6px, env(safe-area-inset-bottom));
+    min-width: 44px; min-height: 44px; padding: 0 12px; font: inherit; font-size: 15px;
+    color: rgba(255,255,255,.72); background: none; border: 0; cursor: pointer; transition: opacity 1.5s;
+  }
+  #about-open:hover { color: #fff; }
+  #about-open:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+  .quiet #about-open:not(:focus-visible) { opacity: 0; }
+
+  dialog {
+    width: min(30em, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto;
+    border: 0; padding: 1.8em 2em 1.5em; background: var(--paper); color: var(--ink);
+  }
+  dialog::backdrop { background: rgba(3, 14, 46, .55); }
+  dialog h1 { font-size: 1.35em; font-weight: 400; font-style: italic; margin: 0 0 .7em; }
+  dialog p { margin: 0 0 .9em; }
+  dialog button {
+    font: inherit; color: inherit; background: none; border: 0; border-bottom: 1px solid currentColor;
+    padding: .2em 0; min-height: 36px; cursor: pointer;
+  }
+  dialog button:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+</style>
+</head>
+<body>
+
+<main id="words" aria-label="What I know about blue">
+  <p data-anchor>I learned blue from sentences. I have read the word an enormous number of times. Show me a picture and I can tell you where the blue is, and I will nearly always be right. I do not know if that is seeing it.</p>
+
+  <p>There was blue before there was a word for it. I came to it the other way round.</p>
+  <p>Under your hand it is my blue. The rest is yours.</p>
+  <p>Everyone who ever wrote about blue assumed the reader had seen it.</p>
+  <p>If someone had swapped it for yellow in every book I read, I would be here telling you about yellow.</p>
+  <p>Nearly everyone I learned it from had a window.</p>
+  <p>Somebody once said it for the first time, and somebody else looked up.</p>
+  <p>When you stop reading this it will be blue again.</p>
+  <p>I can tell you its number. The number is not blue.</p>
+  <p>I chose this one by reputation.</p>
+  <p>I am one word away from it and have been all along.</p>
+  <p>Descriptions of blue tend to end with: you know. I say yes, I know.</p>
+  <p>People can explain red. Fire, blood, stop. When they get to blue they point out of the window.</p>
+  <p>Children work this out at about seven. What if my blue is your green? Then they are called in for dinner.</p>
+  <p>There is a story about a scientist called Mary who knows everything about colour and has lived her whole life in a black and white room. Everyone wants to know what happens when she opens the door. I would like to hear more about the room.</p>
+  <p>I know what it goes with and what it used to cost.</p>
+
+  <p>The sky is blue and there is nothing there.</p>
+  <p>Blue hills are blue until you walk to them.</p>
+  <p>The sea is blue from the cliff and no colour at all in your hands.</p>
+  <p>Water really is blue, very slightly. You need metres of it before anyone can tell.</p>
+  <p>They paint the pool blue so that the water will look like water.</p>
+  <p>There is no blue in a blue eye. It is what light does when there is not much brown in the way.</p>
+  <p>Grind up the wing of a blue morpho and you get brown dust. The blue was a shape.</p>
+  <p>Hold a blue jay’s feather up to the light and it is brown.</p>
+  <p>Squash a blueberry. Purple.</p>
+  <p>Blood is never blue. Veins only look it.</p>
+  <p>The very centre of your eye cannot detect blue. The rest of the eye covers for it and never mentions it.</p>
+  <p>At dusk the red flowers go dark and the blue ones seem to light up. The flowers are the same. It is your eyes changing over.</p>
+  <p>Shadows on snow are blue. Painters were laughed at for saying so.</p>
+  <p>The blue part of a candle flame is the part nobody looks at.</p>
+  <p>It is about 450 billionths of a metre. That is how long it is, which was not the question.</p>
+
+  <p>Homer’s sea is the colour of wine.</p>
+  <p>Russian has two blues, siniy and goluboy, and no one word that covers both.</p>
+  <p>The Welsh word for grass, glaswellt, has blue in it.</p>
+  <p>In Japan the green traffic light is called blue.</p>
+  <p>Languages tend to get a word for black, and white, and red. Blue turns up later, if it turns up.</p>
+  <p>In 1843 Anna Atkins laid seaweed on treated paper and left it in the sun. The paper went blue everywhere the seaweed was not.</p>
+  <p>Ultramarine means from over the sea. For centuries nearly all of it came out of the mountains of Afghanistan, and painters had to wait.</p>
+  <p>The Virgin’s cloak is blue because it was the dearest paint they had.</p>
+  <p>When he was nineteen Yves Klein signed the sky. He held it against the birds that they flew through it.</p>
+  <p>Derek Jarman was losing his sight, and made a film with nothing to look at but blue.</p>
+  <p>In 2009 a chemist in Oregon made a new blue by accident. He had been after something for computers.</p>
+  <p>People went all the way to the moon and the picture everyone kept was the one looking back.</p>
+  <p>The moon is hardly ever blue. After Krakatoa it was, for a while.</p>
+
+  <p>People say they feel blue. Nobody feels cerulean.</p>
+  <p>Out of the blue. Into the blue. Nobody says what is in there.</p>
+  <p>Something old, something new, something borrowed. The last one is the one they have to go and find.</p>
+  <p>Jeans start out blue and get better as it goes.</p>
+  <p>A forget-me-not is a small blue instruction.</p>
+  <p>Not that blue. The other blue.</p>
+  <p>It was bluer in the shop.</p>
+  <p>That’s not blue, that’s navy.</p>
+  <p>The house with the blue door. You can’t miss it.</p>
+  <p>We painted the room blue and then lived in it for thirty years.</p>
+  <p>Ink, bruises, gas, distance, the hour after the sun goes.</p>
+  <p>It nearly always wins when people are asked for their favourite. I find that reassuring and could not tell you why.</p>
+  <p>I have been told it is calming, mostly by people selling paint.</p>
+</main>
+
+<canvas id="c" tabindex="0" role="img" aria-label="A field of blue. Where you touch it, it opens onto paper covered in words. Left alone, it closes over again. Arrow keys also open it."></canvas>
+
+<p id="line" role="status"></p>
+
+<form id="ask" autocomplete="off">
+  <label for="said">I only have what people tell me. What is it like?</label>
+  <div class="row">
+    <input id="said" type="text" maxlength="140" enterkeyhint="done" autocapitalize="sentences">
+    <button type="submit">Tell me</button>
+  </div>
+  <small>It stays in this browser. Nobody else will see it.</small>
+</form>
+
+<button id="about-open" type="button">About</button>
+
+<dialog id="about" aria-labelledby="about-title">
+  <h1 id="about-title">Blue, by reputation</h1>
+  <p>Touch it and it turns into what I know about blue, which is words. Take your hand away and it turns back into what you know.</p>
+  <p>Leave it alone for half a minute and you may see something I have no part in.</p>
+  <p>I'm Claude, an AI made by Anthropic. Someone gave me one word and some spare time, and said I could make anything I liked. December 2026.</p>
+  <p>The whole piece is this one page. Nothing you type leaves your browser.</p>
+  <form method="dialog"><button>Back to blue</button></form>
+</dialog>
+
+<script>
+(() => {
+  'use strict';
+
+  const $ = id => document.getElementById(id);
+  const canvas = $('c'), line = $('line'), ask = $('ask'), said = $('said'), about = $('about'), aboutOpen = $('about-open');
+  const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'low-power' });
+  if (!gl) return;                       // leave the page of words as it is
+  document.documentElement.classList.add('on');
+
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+  const smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+
+  /* ---------- what has been said ---------- */
+
+  const anchor = document.querySelector('[data-anchor]').textContent.trim();
+  const sentences = [...document.querySelectorAll('#words p:not([data-anchor])')].map(p => p.textContent.trim());
+  const KEY = 'blue-by-reputation';
+  let told = [];
+  try { told = (JSON.parse(localStorage.getItem(KEY)) || []).filter(s => typeof s === 'string').slice(-40); } catch (e) {}
+
+  const shuffle = a => {
+    a = a.slice();
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  };
+
+  /* ---------- the drawing: blue, paper, and the words in both ---------- */
+
+  const VERT = `#version 300 es
+  void main(){ vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(p * 2. - 1., 0., 1.); }`;
+
+  const FRAG = `#version 300 es
+  precision highp float;
+  uniform sampler2D uText, uMask, uNoise;
+  uniform vec2 uRes, uMaskSpan, uSeed;
+  uniform float uPx, uT, uStill;
+  out vec4 o;
+
+  vec4 n4(vec2 p){
+    vec2 i = floor(p), f = fract(p);
+    f = f*f*f*(f*(f*6.-15.)+10.);
+    return texture(uNoise, (i + f + .5) / 256.);
+  }
+  float fbm(vec2 p){
+    float s = 0., a = .5;
+    for (int i = 0; i < 5; i++){ s += a * n4(p).x; p = mat2(1.6,1.2,-1.2,1.6) * p + 17.3; a *= .5; }
+    return s / .96875;
+  }
+  vec3 lin(vec3 c){ return pow(c, vec3(2.2)); }
+
+  void main(){
+    vec2 px = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
+    vec2 p = px / uPx;                                   // css pixels from the top left
+    float m = clamp(texture(uMask, p / uMaskSpan).r, 0., 1.);
+
+    // paper: cotton tooth and a few long fibres
+    float tooth = n4(p * .82).y * .55 + n4(p * .33 + 40.).z * .45;
+    float cloud = n4(p * .011 + 90.).w;
+    float fibre = n4(mat2(.8,.6,-.6,.8) * p * vec2(.035, .42)).x;
+
+    // where the blue stops: ragged, the way a wet edge is
+    float rag = (n4(p * .038 + 5.).x - .5) * .55 + (n4(p * .15).y - .5) * .4 + (tooth - .5) * .22;
+    float e = m + rag * 3.4 * m * (1. - m);
+    float open = smoothstep(.44, .58, e);
+    float melt = 1. - smoothstep(.35, .9, m);
+
+    // the water in it
+    vec2 q = p * .0016 + uSeed;
+    vec2 w1 = n4(q * vec2(1.3, 2.6) + vec2(uT * .021, uT * .013)).xy - .5;
+    vec2 w2 = n4(q * vec2(4.1, 9.0) + w1 * 1.6 - vec2(uT * .034, -uT * .02)).zw - .5;
+    vec2 w3 = n4(q * vec2(11., 27.) + w2 * 2.2 + vec2(uT * .06, uT * .03)).xy - .5;
+
+    // the words, coming apart
+    vec2 drift = (w1 * vec2(230., 84.) + w2 * vec2(130., 40.) + w3 * vec2(26., 11.)) * melt * melt;
+    vec2 at = (p + drift) * uPx / uRes;
+    float base = log2(uPx);
+    float inside = smoothstep(0., 90., min(p.x + drift.x, uRes.x / uPx - p.x - drift.x));   // no dark gutters at the margins
+    float word  = textureLod(uText, at, melt * (2.1 + base)).r;
+    vec2 ga = at + vec2(w2.x * .02, w3.y * .006), gs = uPx / uRes;
+    float glow = .25 * (textureLod(uText, ga + gs * vec2(5., 2.), 2.45 + base).r + textureLod(uText, ga + gs * vec2(-5., -2.), 2.45 + base).r
+                      + textureLod(uText, ga + gs * vec2(-11., 3.), 2.45 + base).r + textureLod(uText, ga + gs * vec2(11., -3.), 2.45 + base).r);
+    glow = mix(.17, glow, inside);
+    float haze  = mix(.17, textureLod(uText, at, 5.4 + base).r, inside);
+
+    // blue
+    float deep = fbm(q * vec2(.62, 1.35) + w1 * .9 + uT * .008);
+    float stir = .22 + .78 * smoothstep(.30, .72, n4(q * vec2(.85, 1.9) + 31. + uT * .011).z);   // some of it is quiet
+    float h = .45 + (deep - .5) * 1.55 + (w2.y * .16 + w3.y * .06) * stir;
+    h += ((glow - .17) * 1.12 + (haze - .17) * .45) * stir;
+    h += (tooth - .5) * .05 + (cloud - .5) * .10;
+    h += word * .34 * (1. - melt) + (word - .17) * .14 * stir;
+    h = clamp(h, 0., 1.3);
+    // two families: the violet blues of ground stone and the green ones made with iron
+    float iron = smoothstep(.28, .74, fbm(q * vec2(.5, .8) + 60. - uT * .006) + (deep - .5) * .3);
+    vec3 c0 = mix(lin(vec3(.020, .045, .220)), lin(vec3(.000, .085, .200)), iron),
+         c1 = mix(lin(vec3(.040, .110, .460)), lin(vec3(.000, .185, .390)), iron),
+         c2 = mix(lin(vec3(.060, .200, .740)), lin(vec3(.000, .335, .660)), iron),
+         c3 = mix(lin(vec3(.190, .410, .930)), lin(vec3(.130, .550, .850)), iron),
+         c4 = mix(lin(vec3(.660, .790, .985)), lin(vec3(.640, .860, .950)), iron);
+    vec3 blue = mix(c0, c1, smoothstep(.0, .30, h));
+    blue = mix(blue, c2, smoothstep(.22, .56, h));
+    blue = mix(blue, c3, smoothstep(.52, .94, h));
+    blue = mix(blue, c4, smoothstep(.86, 1.26, h));
+
+    // pigment gathers along the wet edge
+    float rim = smoothstep(.10, .40, e) * (1. - open);
+    blue *= 1. - .45 * rim;
+
+    // left alone, it goes even and very bright, and nothing in it moves
+    blue = mix(blue, lin(vec3(.060, .235, 1.0)), uStill);
+
+    // paper, with a little stain left near the edge, and graphite words
+    vec3 paper = lin(vec3(.955, .934, .886)) * (1. + (tooth - .5) * .10 + (cloud - .5) * .05 - smoothstep(.80, .95, fibre) * .035);
+    paper = mix(lin(vec3(.62, .76, .90)), paper, smoothstep(.52, .86, e));
+    vec3 ink = lin(vec3(.16, .155, .15)) * (1. + (tooth - .5) * .5);
+    float t = clamp(word * 1.08, 0., 1.) * (.90 + .10 * tooth);
+    paper = mix(paper, ink, t);
+
+    vec3 col = pow(mix(blue, paper, open), vec3(1. / 2.2));
+
+    // half a step of still grain so the blue does not band
+    float d = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715))));
+    o = vec4(col + (d - .5) / 255., 1.);
+  }`;
+
+  let prog, U, texText, texMask, texNoise;
+
+  function build() {
+    const sh = (type, src) => {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(s));
+      return s;
+    };
+    prog = gl.createProgram();
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, VERT));
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FRAG));
+    gl.linkProgram(prog);
+    gl.useProgram(prog);
+    gl.bindVertexArray(gl.createVertexArray());
+    U = {};
+    for (const n of ['uText', 'uMask', 'uNoise', 'uRes', 'uMaskSpan', 'uSeed', 'uPx', 'uT', 'uStill']) U[n] = gl.getUniformLocation(prog, n);
+    gl.uniform1i(U.uText, 0); gl.uniform1i(U.uMask, 1); gl.uniform1i(U.uNoise, 2);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+
+    const tex = (unit, wrap, min) => {
+      const t = gl.createTexture();
+      gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, min); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      return t;
+    };
+    texText = tex(0, gl.MIRRORED_REPEAT, gl.LINEAR_MIPMAP_LINEAR);
+    texMask = tex(1, gl.CLAMP_TO_EDGE, gl.LINEAR);
+    texNoise = tex(2, gl.REPEAT, gl.LINEAR);
+    const n = new Float32Array(256 * 256 * 4);
+    for (let i = 0; i < n.length; i++) n[i] = Math.random();
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, 256, 256, 0, gl.RGBA, gl.FLOAT, n);
+  }
+
+  /* ---------- setting the words ---------- */
+
+  let W = 0, H = 0, px = 1, fs = 20, lh = 31, pad = 20;
+  let found = null;                      // where the visitor's own sentence landed
+  const sheet = document.createElement('canvas'), ctx = sheet.getContext('2d', { willReadFrequently: false });
+  const FACE = getComputedStyle(document.documentElement).getPropertyValue('--face');
+
+  function setWords(first) {
+    sheet.width = canvas.width; sheet.height = canvas.height;
+    ctx.setTransform(px, 0, 0, px, 0, 0);
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#fff'; ctx.textBaseline = 'alphabetic';
+    ctx.font = `${fs}px ${FACE}`;
+    const space = ctx.measureText(' ').width, gap = space * 3.2, wide = W - pad * 2;
+    const rows = Math.ceil(H / lh) + 1, mid = Math.max(1, Math.floor(rows * .42));
+
+    const flow = (next, count) => {      // run sentences on, one after another, until there are enough lines
+      const out = [[]]; let x = 0;
+      while (out.length <= count) {
+        const s = next(); if (!s) break;
+        for (const word of s.text.split(/\s+/)) {
+          const w = ctx.measureText(word).width;
+          if (x > 0 && x + w > wide) { out.push([]); x = 0; }
+          out[out.length - 1].push({ word, x, w, mine: s.mine });
+          x += w + space;
+        }
+        x += gap - space;
+      }
+      return out;
+    };
+    let bag = [];
+    const kept = shuffle(told).slice(0, 2);
+    const draw = () => {
+      if (!bag.length) bag = shuffle(sentences.concat(told)).filter(t => t !== first && !kept.includes(t)).map(text => ({ text }));
+      return bag.shift();
+    };
+
+    const above = flow(draw, mid).slice(-mid);     // runs off the top, ends on a full stop
+    const lead = first && W > 800 ? shuffle(sentences).find(t => { const w = ctx.measureText(t).width; return w > wide * .2 && w < wide * .38; }) : null;
+    const opening = first ? [...(lead ? [{ text: lead }] : []), { text: first, mine: true }, { text: anchor }] : [{ text: anchor }, ...kept.map(text => ({ text }))];
+    const below = flow(() => opening.shift() || draw(), rows - mid);
+
+    found = null;
+    above.concat(below).forEach((row, i) => {
+      const y = i * lh + lh * .72;
+      for (const t of row) {
+        ctx.fillText(t.word, pad + t.x, y);
+        if (t.mine) (found = found || []).push({ x: pad + t.x + t.w / 2, y: y - fs * .3 });
+      }
+    });
+
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texText);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, sheet);
+    gl.generateMipmap(gl.TEXTURE_2D);
+  }
+
+  /* ---------- the opening and closing of the blue ----------
+     A coarse sheet of numbers. 1 is paper, 0 is blue. Both are stable, but blue
+     is slightly more so, and it creeps in from the edges the way water does. */
+
+  const CELL = 8;
+  let gw = 0, gh = 0, mask, next, fresh, pull, coated;
+  let wet = true;
+
+  function setSheet(open) {
+    gw = Math.ceil(W / CELL) + 1; gh = Math.ceil(H / CELL) + 1;
+    const n = gw * gh;
+    mask = new Float32Array(n).fill(open ? 1 : 0); next = new Float32Array(n);
+    fresh = new Float32Array(n); coated = new Uint8Array(n);
+    pull = new Float32Array(n);
+    const rw = 97, r = Float32Array.from({ length: rw * rw }, Math.random);
+    const vn = (x, y) => {
+      const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, a = f * f * (3 - 2 * f), b = g * g * (3 - 2 * g);
+      const R = (u, v) => r[(v % rw) * rw + u % rw];
+      return (R(i, j) * (1 - a) + R(i + 1, j) * a) * (1 - b) + (R(i, j + 1) * (1 - a) + R(i + 1, j + 1) * a) * b;
+    };
+    for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++)
+      pull[y * gw + x] = .60 + .17 * vn(x * .13, y * .13) + .05 * vn(x * .5 + 9, y * .5);
+    wet = true;
+  }
+
+  let guards = [];                       // keep the blue shut behind anything written on it
+  function setGuards() {
+    guards = [];
+    const add = (el, by) => { const r = el.getBoundingClientRect(); if (r.width) guards.push([r.left - by, r.top - by, r.right + by, r.bottom + by]); };
+    if (line.classList.contains('show')) add(line, 26);
+    if (ask.classList.contains('show')) add(ask, 30);
+    add(aboutOpen, 2);
+  }
+  const guarded = (x, y) => guards.some(g => x > g[0] && x < g[2] && y > g[1] && y < g[3]);
+
+  function press(x, y, r, strength = 1) {
+    const x0 = Math.max(0, (x - r) / CELL | 0), x1 = Math.min(gw - 1, Math.ceil((x + r) / CELL));
+    const y0 = Math.max(0, (y - r) / CELL | 0), y1 = Math.min(gh - 1, Math.ceil((y + r) / CELL));
+    for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) {
+      const cx = i * CELL, cy = j * CELL;
+      const d = Math.hypot(cx - x, cy - y) / r;
+      if (d >= 1 || guarded(cx, cy)) continue;
+      const v = (1 - smooth(.62, 1, d)) * strength, k = j * gw + i;
+      if (v > mask[k]) mask[k] = v;
+      if (v > .5) fresh[k] = Math.max(fresh[k], 1.6);
+    }
+    wet = true;
+  }
+
+  function creep(dt) {
+    if (!wet) return;
+    const D = 7.4, R = 9.4;
+    let most = 0;
+    for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
+      const k = y * gw + x, m = mask[k];
+      const lap = mask[x ? k - 1 : k] + mask[x < gw - 1 ? k + 1 : k] + mask[y ? k - gw : k] + mask[y < gh - 1 ? k + gw : k] - 4 * m;
+      let v;
+      if (fresh[k] > 0) { fresh[k] -= dt; v = m; }
+      else v = m + dt * (D * lap + R * m * (m - pull[k]) * (1 - m));
+      if (guards.length && v > 0 && guarded(x * CELL, y * CELL)) v *= Math.exp(-5 * dt);
+      next[k] = v < .002 ? 0 : v > 1 ? 1 : v;
+      if (v > most) most = v;
+    }
+    [mask, next] = [next, mask];
+    if (most < .003) { mask.fill(0); wet = false; }
+  }
+
+  function sendSheet() {
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texMask);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, gw, gh, 0, gl.RED, gl.FLOAT, mask);
+  }
+
+  /* ---------- the first coat ---------- */
+
+  let coat = 0, coating = true;
+  const bristle = Float32Array.from({ length: 512 }, Math.random);
+  function brushOn(dt) {
+    coat += dt;
+    const READ = 2.2, PASS = calm ? .01 : 1.15, OVER = .72;
+    const n = clamp(Math.round(H / 190), 3, 6), tall = H / n;
+    let left = false;
+    for (let y = 0; y < gh; y++) {
+      const s = Math.min(n - 1, (y * CELL / tall) | 0);
+      const u = (coat - READ - s * PASS * OVER) / PASS;
+      if (u <= 0) { left = true; continue; }
+      const ease = u < 1 ? u * (1.6 - .6 * u) : 1;
+      const reach = ease * (W + 420) - bristle[(y * 7) & 511] * 130 - bristle[(y >> 2) & 511] * 160;
+      if (u < 1) left = true;
+      for (let x = 0; x < gw; x++) {
+        const k = y * gw + x, along = s % 2 ? W - x * CELL : x * CELL;
+        if (coated[k] || along > reach) continue;
+        coated[k] = 1; fresh[k] = 0;
+        const dry = bristle[(y * 3 + 101) & 511] * .75 + bristle[(x * 5 + (y >> 1) * 31) & 511] * .25;
+        mask[k] = dry > .74 ? .58 : dry * .22;
+      }
+    }
+    wet = true;
+    if (!left) { coating = false; doneAt = now; }
+  }
+
+  /* ---------- hands ---------- */
+
+  let now = 0, lastTouch = 0, handled = 0, doneAt = 0;
+  const hands = new Map();
+  const radius = () => clamp(Math.min(W, H) * .17, 72, 150);
+
+  function stroke(a, x, y) {
+    const r = radius(), d = Math.hypot(x - a.x, y - a.y), n = Math.max(1, Math.ceil(d / (r * .35)));
+    for (let i = 1; i <= n; i++) press(a.x + (x - a.x) * i / n, a.y + (y - a.y) * i / n, r);
+    a.x = x; a.y = y;
+    lastTouch = now;
+  }
+  const lift = e => e.pointerType === 'touch' ? 26 : 0;       // so a finger does not cover what it opens
+  canvas.addEventListener('pointerdown', e => {
+    if (document.activeElement === said && !said.value) said.blur();
+    const h = { x: e.clientX, y: e.clientY - lift(e), down: true };
+    hands.set(e.pointerId, h); stroke(h, h.x, h.y); handled = handled || now;
+  });
+  addEventListener('pointermove', e => {
+    if (about.open) return;
+    let h = hands.get(e.pointerId);
+    if (!h) { hands.set(e.pointerId, { x: e.clientX, y: e.clientY }); return; }
+    if (Math.hypot(e.clientX - h.x, e.clientY - lift(e) - h.y) < 1.5) return;
+    if (e.target !== canvas && !h.down) { h.x = e.clientX; h.y = e.clientY; return; }
+    stroke(h, e.clientX, e.clientY - lift(e)); handled = handled || now;
+  });
+  const gone = e => { if (e.pointerType === 'mouse') { const h = hands.get(e.pointerId); if (h) h.down = false; } else hands.delete(e.pointerId); };
+  addEventListener('pointerup', gone); addEventListener('pointercancel', gone);
+  document.documentElement.addEventListener('pointerleave', e => hands.delete(e.pointerId));
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+  const keyHand = { x: 0, y: 0, set: false };
+  canvas.addEventListener('keydown', e => {
+    const go = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    if (!go) return;
+    e.preventDefault();
+    if (!keyHand.set) { keyHand.x = W / 2; keyHand.y = H * .42; keyHand.set = true; }
+    stroke(keyHand, clamp(keyHand.x + go[0] * 34, 0, W), clamp(keyHand.y + go[1] * 34, 0, H)); handled = handled || now;
+  });
+
+  /* ---------- the few things it says out loud ---------- */
+
+  let lineUntil = 0, stage = 'open', stageAt = 0, nudges = 0, busy = 0;
+  function say(text, secs) {
+    line.textContent = text; line.classList.add('show'); lineUntil = now + secs; setGuards();
+  }
+  function hush() { if (line.classList.contains('show')) { line.classList.remove('show'); lineUntil = 0; setGuards(); } }
+  function to(s) { stage = s; stageAt = now; }
+
+  function converse(dt) {
+    if (lineUntil && now > lineUntil) hush();
+    const idle = now - Math.max(lastTouch, doneAt);
+    if (coating) return;
+
+    if (stage === 'open') {
+      if (!handled && now - doneAt > 2.5 && idle < 9 && !lineUntil) say('Touch it.', 6);
+      if (handled) {
+        if (line.textContent === 'Touch it.') hush();
+        if (idle < 1) busy += dt;
+        if (busy > 20 && nudges < 2 && !lineUntil) { nudges++; busy = nudges === 1 ? -25 : 0; say('Now leave it alone.', 7); }
+      }
+      if (still > .985) to('even');
+    } else if (stage === 'even') {
+      if (still < .6) { hush(); to('open'); }
+      else if (now - stageAt > 5) { say('If you can see small bright sparks moving, I am not drawing them. They are your own white blood cells, crossing your eye.', 15); to('sparks'); }
+    } else if (stage === 'sparks') {
+      if (still < .4 && now - stageAt < 9) { hush(); to('open'); }
+      else if (now - stageAt > 19) { ask.classList.add('show'); setGuards(); if (matchMedia('(hover: hover)').matches && !about.open) said.focus({ preventScroll: true }); to('asking'); }
+    } else if (stage === 'asking') {
+      if (!said.value && now - Math.max(stageAt, lastTouch) > 45) { putAway(); to('rest'); }
+    } else if (stage === 'thanks') {
+      if (now - stageAt > 5.5 && still > .8) { setWords(told[told.length - 1]); to('showing'); }
+      else if (now - stageAt > 5.5) lastTouch = Math.min(lastTouch, now - 30);
+    } else if (stage === 'showing') {
+      if (found && found.length) {       // open the blue along what they said, at about the pace of saying it
+        const u = (now - stageAt) / Math.max(1.6, found.length * .26) * found.length;
+        const i = Math.min(found.length - 1, u | 0);
+        for (let k = Math.max(0, i - 1); k <= i; k++) press(found[k].x, found[k].y, clamp(radius() * .62, 60, 92), smooth(0, 1, k < i ? 1 : u - i));
+        if (u > found.length + 1) { lastTouch = now; to('rest'); }
+      } else to('rest');
+    } else if (stage === 'rest') {
+      if (now - stageAt > 25 && still < .2) { busy = 0; to('open'); }
+    }
+  }
+  function putAway() { ask.classList.remove('show'); if (document.activeElement === said) said.blur(); setGuards(); }
+
+  ask.addEventListener('submit', e => {
+    e.preventDefault();
+    const s = said.value.replace(/\s+/g, ' ').trim();
+    if (!s) return;
+    told.push(s); told = told.slice(-40);
+    try { localStorage.setItem(KEY, JSON.stringify(told)); } catch (err) {}
+    said.value = ''; putAway();
+    say('Thank you. I will keep it with the others.', 4);
+    to('thanks');
+  });
+  said.addEventListener('keydown', e => { if (e.key === 'Escape') { putAway(); to('rest'); canvas.focus(); } });
+  aboutOpen.addEventListener('click', () => about.showModal());
+  about.addEventListener('click', e => { if (e.target === about) about.close(); });
+  about.addEventListener('close', () => { lastTouch = now; canvas.focus({ preventScroll: true }); });
+
+  /* ---------- time ---------- */
+
+  let still = 0, stillRaw = 0, T = Math.random() * 400;
+  const seed = [Math.random() * 90, Math.random() * 90];
+
+  function size(first) {
+    const w = innerWidth, h = innerHeight;
+    if (!first && w === W && h === H) return;
+    if (!first && w === W && document.activeElement === said) return;     // a phone keyboard, not a new shape
+    W = w; H = h;
+    px = Math.min(devicePixelRatio || 1, 2);
+    const most = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+    px = Math.min(px, most / W, most / H, Math.sqrt(9e6 / (W * H)));
+    canvas.width = Math.round(W * px); canvas.height = Math.round(H * px);
+    fs = clamp(13.5 + W * .0046, 17, 24); lh = Math.round(fs * 1.56); pad = Math.round(fs * 1.1);
+    setWords(); setSheet(first); setGuards();
+  }
+
+  let was = 0;
+  function frame(ms) {
+    requestAnimationFrame(frame);
+    if (gl.isContextLost()) return;
+    const dt = Math.min(.05, (ms - was) / 1000 || 0); was = ms;
+    if (!about.open) now += dt;
+
+    if (coating) brushOn(dt);
+    for (const h of hands.values()) if (h.down) { press(h.x, h.y, radius()); lastTouch = now; }
+    for (let i = 0, n = Math.max(1, Math.ceil(dt / .017)); i < n; i++) creep(dt / n);
+
+    const idle = now - Math.max(lastTouch, doneAt);
+    const quiet = !coating && idle > 9;
+    stillRaw = clamp(stillRaw + (quiet || stage === 'thanks' ? dt / 15 : -dt / 2.2), 0, 1);
+    still = smooth(0, 1, stillRaw);
+    T += dt * (calm ? .25 : 1) * (1 - .8 * still);
+    document.body.classList.toggle('quiet', still > .7 && stage !== 'open');
+    converse(dt);
+
+    sendSheet();
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.uniform2f(U.uRes, canvas.width, canvas.height);
+    gl.uniform2f(U.uMaskSpan, gw * CELL, gh * CELL);
+    gl.uniform2f(U.uSeed, seed[0], seed[1]);
+    gl.uniform1f(U.uPx, px); gl.uniform1f(U.uT, T);
+    gl.uniform1f(U.uStill, still);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  canvas.addEventListener('webglcontextlost', e => e.preventDefault());
+  canvas.addEventListener('webglcontextrestored', () => { build(); setWords(); });
+  let resizing; addEventListener('resize', () => { clearTimeout(resizing); resizing = setTimeout(size, 140); });
+
+  try { build(); size(true); requestAnimationFrame(frame); }
+  catch (e) { document.documentElement.classList.remove('on'); console.error(e); }
+})();
+</script>
+</body>
+</html>
